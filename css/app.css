@@ -1,0 +1,1220 @@
+/* Pulla Poski kassa — 見た目 */
+
+/* ---------- フォント（アプリと一緒に持つ。外部からは読まない） ---------- */
+@font-face {
+  font-family: "Quicksand";
+  src: url("../fonts/Quicksand-wght.ttf") format("truetype");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "M PLUS Rounded 1c";
+  src: url("../fonts/MPLUSRounded1c-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "M PLUS Rounded 1c";
+  src: url("../fonts/MPLUSRounded1c-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- 色と大きさ ---------- */
+:root {
+  --plum: #6B3F5B;
+  --plum-dark: #4E2C42;
+  --plum-light: #7C4B6A;
+  --lavender: #967CB6;
+  --lavender-soft: #E4DAEE;
+  --lavender-tint: rgba(150, 124, 182, 0.16);
+  --cream: #F7F1E6;
+  --cream-deep: #EDE3D1;
+  --white: #FFFDF9;
+  --alert: #B3402E;      /* 不足・あと少し */
+  --ok: #3F7A56;         /* 送信済みなど */
+
+  --band-h: 24px;
+  --topbar-h: 60px;
+  --tap-min: 48px;       /* ボタンの最小の大きさ */
+  --radius: 20px;        /* ボタン */
+  --radius-card: 26px;   /* 大きな面（注文の欄・合計の面・商品） */
+  --gap: 14px;
+
+  /* ボタンの決まり：白い面をプラムの線で囲み、影で少し浮かせる。押すと縮んで影が浅くなる */
+  --line: var(--plum);            /* 境目の線。日差しの中でも見えるように、はっきり出す */
+  --lavender-mid: #D3C2E5;        /* 薄い色の面（はっきり見える濃さ） */
+  --shadow: 0 1px 2px rgba(78, 44, 66, 0.14), 0 6px 14px rgba(78, 44, 66, 0.18);
+  --shadow-pressed: 0 0 1px rgba(78, 44, 66, 0.10), 0 2px 5px rgba(78, 44, 66, 0.16);
+  --shadow-primary: 0 1px 2px rgba(78, 44, 66, 0.25), 0 8px 20px rgba(78, 44, 66, 0.30);
+  --primary-fill: linear-gradient(145deg, var(--plum-light), #5A334C);
+
+  --font: "Quicksand", "M PLUS Rounded 1c", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+  color: var(--plum);
+  font-family: var(--font);
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 1.4;
+  overflow: hidden;                 /* 画面全体はスクロールさせない */
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;       /* ダブルタップでの拡大を止める */
+}
+
+/* ---------- 北欧柄の帯 ---------- */
+.band {
+  flex: 0 0 var(--band-h);
+  background: var(--plum) url("../img/band.svg") repeat-x center / auto 100%;
+}
+
+/* ---------- 上の段（ロゴ・国旗・閉店・未送信） ---------- */
+.topbar {
+  flex: 0 0 var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 18px;
+}
+.logo {
+  height: 44px;
+  width: auto;
+  padding: 2px 0;
+}
+.topbar-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.topbar-space { flex: 1; }
+
+/* ---------- 画面の中身 ---------- */
+.screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 18px 16px;
+  display: flex;
+}
+
+/* ---------- ボタンの基本 ---------- */
+button {
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+  padding: 0 18px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 110ms ease-out, box-shadow 110ms ease-out, background-color 110ms ease-out;
+}
+button:active:not(:disabled) {
+  transform: scale(0.965);          /* 押した瞬間に縮んで沈む */
+  box-shadow: var(--shadow-pressed);
+}
+button:disabled {
+  opacity: 0.38;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* 主役のボタン（現金・完了・支払いを確認・いちばん大きなお札） */
+button.primary {
+  border-color: transparent;
+  background: var(--primary-fill);
+  color: var(--cream);
+  box-shadow: var(--shadow-primary), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+button.primary:active:not(:disabled) {
+  box-shadow: var(--shadow-pressed), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+button.primary:disabled {
+  background: #B9A7B2;
+  opacity: 0.6;
+  box-shadow: none;
+}
+
+/* 控えめなボタン（クリア・直前の会計を取り消す・閉店）：薄い色の丸い札 */
+button.quiet {
+  min-height: var(--tap-min);
+  padding: 0 16px;
+  border-width: 1.5px;
+  border-radius: 999px;
+  background: var(--white);
+  box-shadow: none;
+  font-size: 15px;
+}
+button.quiet:active:not(:disabled) {
+  background: var(--lavender-mid);
+  box-shadow: none;
+}
+
+/* ---------- 国旗（言語の切り替え）：1つの枠の中で選ぶ形 ---------- */
+#topbar-left {
+  gap: 2px;
+  padding: 4px;
+  border: 1.5px solid var(--plum);
+  border-radius: 999px;
+  background: var(--lavender-mid);
+}
+.flag {
+  width: 58px;
+  height: var(--tap-min);
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-color: transparent;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+}
+.flag img {
+  width: 34px;
+  height: 23px;
+  object-fit: cover;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px rgba(107, 63, 91, 0.35);
+  opacity: 0.6;
+  transition: opacity 110ms ease-out;
+}
+.flag.selected {
+  border-color: var(--plum);
+  background: var(--white);
+  box-shadow: var(--shadow-pressed);
+}
+.flag.selected img { opacity: 1; }
+.flag:active:not(:disabled) { box-shadow: none; }
+.flag.selected:active:not(:disabled) { box-shadow: var(--shadow-pressed); }
+
+.unsent {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---------- レジの画面 ---------- */
+.register {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 2fr 1fr;   /* 左3分の2：商品、右3分の1：注文 */
+  gap: 18px;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* 商品のボタン：2列。1画面に収め、スクロールさせない */
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: var(--gap);
+  min-height: 0;
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0;
+  overflow: hidden;
+  min-height: 0;
+  border-radius: var(--radius-card);
+  background: linear-gradient(160deg, #E6DAF1, #CDBBE1);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.tile:active:not(:disabled) {
+  transform: scale(0.97);
+  box-shadow: var(--shadow-pressed);
+  filter: brightness(0.96);
+}
+.tile-photo {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.tile-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  text-align: center;
+}
+.tile-names {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.tile-name {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.tile-sub {
+  font-size: 15px;
+  font-weight: 500;
+}
+/* 値段：白い丸い札 */
+.tile-price {
+  padding: 4px 20px;
+  border: 1.5px solid var(--plum);
+  border-radius: 999px;
+  background: var(--white);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+/* 値段が未確認：押せない。平らにして点線で囲む */
+.tile.no-price {
+  opacity: 0.6;
+  background: transparent;
+  border: 2px dashed var(--plum);
+  box-shadow: none;
+}
+.tile.no-price .tile-price {
+  background: transparent;
+  border-style: dashed;
+}
+/* 残りが少ない：右上に「あと3」 */
+.tile-left {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: var(--alert);
+  color: var(--white);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+  box-shadow: 0 2px 6px rgba(78, 44, 66, 0.3);
+}
+/* 売り切れ：薄くして帯を掛ける。押せない。位置は動かさない */
+.tile.sold-out {
+  opacity: 1;
+  box-shadow: none;
+}
+.tile.sold-out .tile-caption,
+.tile.sold-out .tile-photo { opacity: 0.3; }
+.tile-soldout {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%) rotate(-6deg);
+  padding: 8px 0;
+  background: var(--plum);
+  color: var(--cream);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+/* 写真つき：写真が主役。下に名前と値段を1行で */
+.tile.has-photo { justify-content: flex-start; background: var(--white); }
+.tile.has-photo .tile-caption {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  padding: 8px 14px 8px 18px;
+  background: var(--white);
+}
+.tile.has-photo .tile-name { font-size: 22px; }
+.tile.has-photo .tile-sub { font-size: 13px; }
+.tile.has-photo .tile-price {
+  background: var(--plum);
+  color: var(--cream);
+  font-size: 22px;
+}
+
+/* 注文の欄：白い面 */
+.order {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--white);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  padding: 10px 14px 14px;
+}
+.order-tools {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.order-tools .quiet { padding: 0 14px; font-size: 14px; }
+.order-lines {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--cream-deep);
+}
+.order-empty {
+  padding: 28px 0;
+  text-align: center;
+  opacity: 0.65;
+}
+.order-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px 24px 48px 64px;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 2px;
+  border-bottom: 2px solid var(--cream-deep);
+  border-radius: 14px;
+}
+.order-line.flash { animation: flash 450ms ease-out; }
+@keyframes flash {
+  from { background: var(--lavender); }
+  to   { background: transparent; }
+}
+.line-name {
+  font-size: 17px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* −／＋：プラムの線で囲んだ白い丸 */
+.qty-btn {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  font-size: 26px;
+  line-height: 1;
+  border-radius: 50%;
+  box-shadow: none;
+}
+.qty-btn:active:not(:disabled) {
+  background: var(--lavender-mid);
+  box-shadow: none;
+}
+.line-qty {
+  text-align: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+.line-sum {
+  text-align: right;
+  font-size: 17px;
+  font-weight: 700;
+}
+.order-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 4px 12px;
+  border-top: 2px solid var(--plum);
+}
+.total-label { font-size: 20px; font-weight: 700; }
+.total-label small { margin-left: 6px; font-size: 13px; font-weight: 500; }
+.total-amount {
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1;
+}
+.pay-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.pay {
+  height: 96px;
+  padding: 0 8px;
+  border-radius: 24px;
+  font-size: 28px;
+}
+/* PayPay：主役の「現金」（プラムの塗り）の隣で、線で囲んだ白い面 */
+.pay:not(.primary) {
+  border-width: 3px;
+}
+
+/* 試食・おまけ：小さな丸い札（注文の欄の、合計の上） */
+.order-extra {
+  display: flex;
+  justify-content: flex-start;
+  padding: 8px 0;
+}
+.sample-btn {
+  min-height: var(--tap-min);
+  padding: 0 16px;
+  border: 2px dashed var(--plum);
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 15px;
+}
+.sample-btn:active:not(:disabled) {
+  background: var(--lavender-mid);
+  box-shadow: none;
+}
+
+/* ---------- 開店の準備 ---------- */
+.opening {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 2fr 1fr;   /* 左：焼いた数、右：朝の釣り銭と「レジを開く」 */
+  gap: 18px;
+  min-height: 0;
+  min-width: 0;
+}
+.opening-list,
+.float-box {
+  background: var(--white);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+.opening-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 18px;
+}
+.opening-title {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 700;
+}
+.opening-title small {
+  margin-left: 14px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.baked-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.baked-row {
+  flex: 1 1 0;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 0;
+  border-top: 2px solid var(--cream-deep);
+}
+.baked-photo {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.baked-names {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.baked-name { font-size: 22px; font-weight: 700; line-height: 1.2; }
+.baked-sub { font-size: 14px; }
+.stepper {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.step-btn {
+  min-width: 64px;
+  height: 56px;
+  padding: 0 10px;
+  font-size: 20px;
+  box-shadow: none;
+}
+.step-btn.step-big { background: var(--lavender-mid); }
+.step-value {
+  min-width: 76px;
+  text-align: center;
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1;
+}
+.is-zero { opacity: 0.35; }
+.opening-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+.float-box { padding: 14px 16px 16px; }
+.float-title { margin: 0; font-size: 20px; font-weight: 700; }
+.float-amount {
+  margin: 2px 0 8px;
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: right;
+}
+.float-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.skip-btn { align-self: flex-end; margin-top: auto; }
+.open-btn {
+  min-height: 112px;
+  border-radius: 26px;
+  font-size: 32px;
+}
+
+/* ---------- 閉店 ---------- */
+.closing {
+  flex: 1;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--gap);
+  min-height: 0;
+  min-width: 0;
+}
+.closing-cards {
+  display: grid;
+  grid-template-columns: 5fr 3fr 5fr;   /* 現金 / 送信 / 売上 */
+  gap: var(--gap);
+  min-height: 0;
+}
+.closing-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 16px;
+  background: var(--white);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.closing-label { margin: 0; font-size: 22px; font-weight: 700; }
+.closing-big {
+  font-size: clamp(52px, 11vh, 96px);
+  font-weight: 700;
+  line-height: 1;
+}
+.closing-mid { font-size: 28px; font-weight: 700; line-height: 1.25; }
+.closing-note { margin: 0; font-size: 17px; }
+.closing-card.is-ok .closing-mid { color: var(--ok); }
+.closing-card.is-waiting { background: var(--lavender-mid); }
+.send-btn {
+  min-width: 70%;
+  min-height: 72px;
+  font-size: 24px;
+}
+.closing-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap);
+}
+.close-day {
+  flex: 0 1 44%;
+  min-height: 104px;
+  border-radius: 26px;
+  font-size: 32px;
+}
+
+/* ---------- 支払いの画面（現金・PayPay） ---------- */
+body.pay-mode .topbar { display: none; }
+body.pay-mode .screen { padding-top: 14px; }
+
+.pay-screen {
+  flex: 1;
+  display: grid;
+  grid-template-rows: 1fr 1fr;      /* 上半分：お客さま向け、下半分：店の人向け */
+  gap: var(--gap);
+  min-height: 0;
+  min-width: 0;
+}
+
+/* 上半分：お客さま向けの白い面 */
+.customer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  background: var(--white);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  text-align: center;
+  overflow: hidden;
+  transition: background-color 160ms ease-out;
+}
+.cust-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.cust-ja { font-size: clamp(28px, 6vh, 52px); font-weight: 700; }
+.cust-ja small { font-size: 0.5em; font-weight: 500; }
+.cust-sub { font-size: clamp(15px, 2.6vh, 22px); }
+.cust-amount {
+  font-size: clamp(72px, 24vh, 220px);
+  font-weight: 700;
+  line-height: 1;
+}
+.cust-detail { font-size: clamp(15px, 2.8vh, 24px); }
+.customer.is-change { background: var(--lavender-mid); }
+.customer.is-short {
+  color: var(--alert);
+  border-color: var(--alert);
+  box-shadow: var(--shadow), inset 0 0 0 3px var(--alert);
+}
+
+/* 下半分：店の人向け */
+.staff {
+  display: grid;
+  grid-template-columns: 5fr 4fr 3fr;   /* お札 / 小銭 / 完了（右下） */
+  gap: var(--gap);
+  min-height: 0;
+}
+.notes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: 3fr 2fr;
+  gap: var(--gap);
+  min-height: 0;
+}
+.note {
+  font-size: clamp(24px, 4.4vh, 36px);
+  min-height: 64px;
+  padding: 0 8px;
+  border-radius: 24px;
+}
+/* 合計より大きい、いちばん小さい金額：いちばん大きなボタン */
+.note-main {
+  grid-column: 1 / -1;
+  font-size: clamp(40px, 9vh, 76px);
+  border-color: transparent;
+  background: var(--primary-fill);
+  color: var(--cream);
+  box-shadow: var(--shadow-primary), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+/* 下のお札が3〜4つのとき：2列×2段に並べる */
+.notes.is-many { grid-template-rows: 2fr 1fr 1fr; }
+.notes.is-many .note:not(.note-main) { min-height: 56px; font-size: clamp(22px, 3.8vh, 32px); }
+.notes.is-many .note-main { font-size: clamp(36px, 8vh, 68px); }
+.note:only-child { grid-row: 1 / -1; }
+.note:nth-child(2):last-child { grid-column: 1 / -1; }   /* 候補が2つのときは横いっぱい */
+.coins {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: 1fr;
+  gap: var(--gap);
+  min-height: 0;
+}
+.coin {
+  font-size: clamp(20px, 3.6vh, 28px);
+  min-height: 56px;
+  padding: 0 8px;
+}
+/* ちょうど：ラベンダーの面。やり直し：点線で囲んだ平らな面 */
+.coin.exact {
+  background: var(--lavender-mid);
+}
+.coin:last-child {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+}
+/* いま選んでいる金額 */
+.picked {
+  outline: 5px solid var(--lavender);
+  outline-offset: 3px;
+}
+.finish {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.finish .back-btn { align-self: flex-start; }
+.received { font-size: 18px; text-align: right; }
+.received strong { font-size: 26px; }
+.done {
+  flex: 1;
+  min-height: 96px;
+  border-radius: 26px;
+  font-size: clamp(32px, 6vh, 52px);
+}
+
+/* ---------- 請求の画面（お客さまに見せる）：左に商品と個数、右に合計 ---------- */
+.pay-screen.bill { grid-template-rows: 1fr auto; }
+.bill-card {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  align-items: stretch;
+  justify-content: stretch;
+  text-align: left;
+}
+.bill-rows {
+  list-style: none;
+  margin: 0;
+  padding: 10px 22px;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-right: 2px solid var(--cream-deep);
+}
+.bill-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 96px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 2px solid var(--cream-deep);
+}
+.bill-row:last-child { border-bottom: 0; }
+.bill-names { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.bill-name { font-size: clamp(20px, 3.6vh, 30px); font-weight: 700; }
+.bill-sub { font-size: clamp(13px, 2vh, 17px); }
+.bill-qty { font-size: clamp(28px, 5.4vh, 46px); font-weight: 700; }
+.bill-sum { font-size: clamp(18px, 3vh, 26px); text-align: right; }
+.bill-total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 10px;
+  text-align: center;
+}
+.bill .cust-amount { font-size: clamp(72px, 22vh, 200px); }
+.bill-count { display: flex; flex-direction: column; line-height: 1.2; }
+.bill-count-ja { font-size: clamp(26px, 5vh, 42px); font-weight: 700; }
+.bill.is-paypay .cust-amount { font-size: clamp(64px, 18vh, 170px); }
+.bill.is-paypay .bill-count { flex-direction: row; align-items: baseline; gap: 12px; }
+.bill.is-paypay .bill-count-ja { font-size: clamp(22px, 4vh, 34px); }
+.bill.is-paypay .paypay-ask-ja { font-size: clamp(20px, 4vh, 34px); }
+
+/* ---------- 履歴 ---------- */
+.history {
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--gap);
+  min-height: 0;
+  min-width: 0;
+}
+.history-bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.history-title { margin: 0; font-size: 26px; font-weight: 700; }
+.history-date { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.history-date .step-btn { min-width: 56px; height: 52px; }
+.history-day { min-width: 150px; text-align: center; font-size: 24px; font-weight: 700; }
+.history-sum { font-size: 22px; font-weight: 700; }
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 16px;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--white);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 2px solid var(--cream-deep);
+}
+.history-row:last-child { border-bottom: 0; }
+.history-time { flex: none; width: 70px; font-size: 22px; font-weight: 700; }
+.history-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.history-head { display: flex; align-items: center; gap: 12px; }
+.history-method {
+  padding: 2px 14px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.history-method.method-cash { background: var(--plum); color: var(--cream); }
+.history-method.method-paypay { background: var(--lavender-mid); }
+.history-method.method-sample { border-style: dashed; }
+.history-total { font-size: 26px; line-height: 1.1; }
+.history-items { font-size: 16px; }
+.history-voided { color: var(--alert); font-size: 16px; font-weight: 700; }
+.history-row.is-voided .history-total,
+.history-row.is-voided .history-items { text-decoration: line-through; opacity: 0.55; }
+.history-row.is-voided .history-method { opacity: 0.55; }
+.history-actions { flex: none; display: flex; gap: 10px; }
+.history-actions button { min-height: 52px; min-width: 110px; padding: 0 16px; font-size: 17px; }
+.history-empty { padding: 40px 0; text-align: center; font-size: 20px; opacity: 0.6; }
+
+/* ---------- 設定 ---------- */
+.settings {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  grid-template-rows: 1fr auto;
+  gap: var(--gap);
+  min-height: 0;
+  min-width: 0;
+}
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 18px;
+  background: var(--white);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+.settings-title { margin: 0; font-size: 22px; font-weight: 700; }
+.field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.field-row { display: flex; gap: 10px; }
+.field {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 14px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--cream);
+  color: var(--plum-dark);
+  font: 500 18px var(--font);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.field-label > .field { flex: none; }
+.field:focus { outline: 4px solid var(--lavender); outline-offset: 2px; }
+.field.masked { -webkit-text-security: disc; }
+.settings-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.settings-buttons.is-column { flex-direction: column; align-items: stretch; margin-top: auto; }
+.settings-buttons button { min-height: 52px; padding: 0 18px; font-size: 18px; }
+.settings-message { margin: 0; min-height: 1.5em; font-size: 18px; font-weight: 700; }
+.settings-note { margin: 0; font-size: 15px; }
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.setting-row small { display: block; font-size: 13px; font-weight: 500; line-height: 1.3; }
+.switch {
+  flex: none;
+  min-width: 84px;
+  height: 48px;
+  padding: 0 14px;
+  font-size: 17px;
+  box-shadow: none;
+}
+.switch.is-on { background: var(--plum); color: var(--cream); }
+.danger { color: var(--alert); border-color: var(--alert); }
+.settings-actions { grid-column: 1 / -1; display: flex; }
+
+/* 練習モードの札：どの画面でも下の帯の真ん中に出す（ボタンに重ならない場所） */
+body[data-practice]::after {
+  content: attr(data-practice);
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 3px 22px 2px;
+  border-radius: 14px 14px 0 0;
+  background: var(--alert);
+  color: var(--white);
+  font-size: 18px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* 戻る：白く浮いた丸いボタン。左にプラム色の丸と「◀」。押すと◀が左へ動く */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  min-height: 60px;
+  padding: 0 26px 0 8px;
+  border-radius: 999px;
+  font-size: 19px;
+  letter-spacing: 0.04em;
+}
+.back-btn::before {
+  content: "";
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23F7F1E6' stroke='%23F7F1E6' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M15.5 6.5v11L7 12z'/%3E%3C/svg%3E") center / 24px no-repeat,
+    var(--primary-fill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 110ms ease-out;
+}
+.back-btn:active:not(:disabled)::before {
+  transform: translateX(-4px);
+}
+
+/* PayPay：合計と案内だけ。下に「支払いを確認」 */
+.pay-screen.paypay { grid-template-rows: 1fr auto; }
+.paypay-brand {
+  font-size: clamp(22px, 4.4vh, 36px);
+  font-weight: 700;
+  color: var(--lavender);
+  letter-spacing: 0.04em;
+}
+.paypay .cust-amount { font-size: clamp(88px, 30vh, 280px); }
+.paypay-ask {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  margin-top: 8px;
+}
+.paypay-ask-ja { font-size: clamp(24px, 5.2vh, 44px); font-weight: 700; }
+.paypay-staff {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap);
+}
+.paypay-staff .done {
+  flex: 0 1 44%;
+  min-height: 104px;
+}
+
+/* ---------- 上に数秒だけ出す帯 ---------- */
+.notice-band {
+  position: fixed;
+  top: var(--band-h);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  min-height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 4px 16px;
+  background: var(--plum);
+  color: var(--cream);
+  font-size: 20px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(78, 44, 66, 0.25);
+  animation: band-in 180ms ease-out;
+}
+@keyframes band-in {
+  from { transform: translateY(-100%); }
+  to   { transform: translateY(0); }
+}
+.notice-action {
+  min-height: var(--tap-min);
+  border-color: transparent;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--plum);
+  box-shadow: none;
+}
+
+.notice-band.is-alert { background: var(--alert); }
+.unsent.has-unsent {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--lavender-mid);
+}
+
+/* ---------- 確かめる窓 ---------- */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(78, 44, 66, 0.45);
+  animation: thanks-in 140ms ease-out;
+}
+.dialog {
+  width: min(560px, 100%);
+  padding: 28px 28px 24px;
+  border: 2px solid var(--plum);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: 0 16px 48px rgba(78, 44, 66, 0.35);
+  text-align: center;
+}
+.dialog-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.dialog-detail {
+  margin: 14px 0 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--cream);
+  font-size: 24px;
+  font-weight: 700;
+}
+.dialog-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+  margin-top: 22px;
+}
+.dialog-buttons button {
+  min-height: 72px;
+  font-size: 22px;
+}
+
+/* ---------- 「Kiitos!」 ---------- */
+.thanks {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--cream);
+  text-align: center;
+  cursor: pointer;
+  animation: thanks-in 160ms ease-out;
+}
+@keyframes thanks-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.thanks-bird {
+  height: 46vh;
+  width: auto;
+  max-width: 80vw;
+  object-fit: contain;
+}
+.thanks-title {
+  margin: 0;
+  font-size: clamp(64px, 18vh, 160px);
+  font-weight: 700;
+  line-height: 1.05;
+}
+.thanks-sub {
+  margin: 8px 0 0;
+  font-size: clamp(18px, 3.4vh, 28px);
+}
+/* 隅に小さく「取り消す」（店の人の右手側） */
+.thanks-undo {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+}
+
+/* おつりがあるとき：左におつり、右に「Kiitos!」。下に「取り消す」と「次へ」 */
+.thanks.has-change {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  grid-template-rows: 1fr auto;
+  gap: var(--gap);
+  padding: calc(var(--band-h) + 14px) 18px calc(var(--band-h) + 14px);
+  align-items: stretch;
+  justify-content: stretch;
+  cursor: default;
+}
+.thanks-change {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  background: var(--lavender-mid);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+.thanks-change .cust-ja { font-size: clamp(36px, 8vh, 68px); }
+.thanks-change .cust-amount { font-size: clamp(96px, 30vh, 260px); }
+.thanks-change .cust-detail { font-size: clamp(18px, 3.2vh, 28px); }
+.thanks-kiitos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.has-change .thanks-bird { height: 34vh; max-width: 100%; }
+.has-change .thanks-title { font-size: clamp(48px, 12vh, 110px); }
+.has-change .thanks-undo { position: static; justify-self: start; align-self: center; }
+.thanks-next { min-height: 104px; }
+
+/* ---------- 縦向きのときの案内 ---------- */
+.rotate-note {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--cream);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  padding: 24px;
+}
+.rotate-note img { width: 60%; max-width: 320px; }
+@media (orientation: portrait) {
+  .rotate-note { display: flex; }
+}

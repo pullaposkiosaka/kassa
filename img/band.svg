@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 24" width="96" height="24">
+  <!-- 北欧柄の帯：ひし形と星。横に繰り返して使う -->
+  <rect width="96" height="24" fill="#6B3F5B"/>
+  <!-- ひし形 -->
+  <path d="M24 3 L33 12 L24 21 L15 12 Z" fill="none" stroke="#F7F1E6" stroke-width="2"/>
+  <path d="M24 8.5 L27.5 12 L24 15.5 L20.5 12 Z" fill="#967CB6"/>
+  <!-- 八つの角の星 -->
+  <path d="M72 3 L74.2 8.2 L79.4 6 L77.2 11.2 L81 12 L77.2 12.8 L79.4 18 L74.2 15.8 L72 21 L69.8 15.8 L64.6 18 L66.8 12.8 L63 12 L66.8 11.2 L64.6 6 L69.8 8.2 Z" fill="#F7F1E6"/>
+  <!-- あいだの点 -->
+  <circle cx="0" cy="12" r="2" fill="#967CB6"/>
+  <circle cx="48" cy="12" r="2" fill="#967CB6"/>
+  <circle cx="96" cy="12" r="2" fill="#967CB6"/>
+  <circle cx="48" cy="4" r="1.2" fill="#F7F1E6"/>
+  <circle cx="48" cy="20" r="1.2" fill="#F7F1E6"/>
+</svg>
