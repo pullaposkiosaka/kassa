@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja" translate="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#6B3F5B">
+  <meta name="author" content="Pulla Poski">
+  <!-- 3か国語を自分で出し分けるので、ブラウザの自動翻訳は止める -->
+  <meta name="google" content="notranslate">
+  <title>Pulla Poski kassa</title>
+  <link rel="icon" href="img/logo-plum.svg" type="image/svg+xml">
+  <!-- ホーム画面に追加したときの名前・アイコン・色 -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="band" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <img id="logo" class="logo" src="img/logo-plum.svg" alt="Pulla Poski" draggable="false">
+    <div id="topbar-left" class="topbar-slot"></div>
+    <div class="topbar-space"></div>
+    <div id="topbar-right" class="topbar-slot"></div>
+  </header>
+
+  <main id="screen" class="screen"></main>
+
+  <div class="band" aria-hidden="true"></div>
+
+  <!-- 縦向きのときに出す案内 -->
+  <div class="rotate-note" aria-hidden="true">
+    <img src="img/logo-plum.svg" alt="">
+    <p>タブレットを横向きにしてください<br>Käännä tabletti vaakasuoraan<br>Please rotate the tablet</p>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
