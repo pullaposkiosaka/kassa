@@ -272,6 +272,34 @@ test('元に戻す：取り消しの印を外す', () => {
 });
 test('取り消していない会計は元に戻さない', () => equal(restored(cashSale), null));
 
+// ---------- 予約 ----------
+{
+  const { mergeReservations, normalizeReservations, sortReservations, reservationTotal, unsellableItems } = await import('../js/reservations.js');
+  const res = (id, more = {}) => ({ id, date: '2027-01-24', name: id, items: [{ id: 'korva', qty: 2 }], memo: '', status: 'open', saleId: null, updatedAt: null, dirty: false, ...more });
+
+  test('予約：シートの予約をそのまま取る', () =>
+    equal(mergeReservations([], [res('a'), res('b')]).map((r) => r.id), ['a', 'b']));
+  test('予約：端末でまだ送っていない直しは、端末のほうを残す', () =>
+    equal(mergeReservations([res('a', { name: '端末', dirty: true })], [res('a', { name: 'シート' })])[0].name, '端末'));
+  test('予約：送り済みなら、シートのほうを取る', () =>
+    equal(mergeReservations([res('a', { name: '端末' })], [res('a', { name: 'シート' })])[0].name, 'シート'));
+  test('予約：シートで消された予約は外す（送り済みのとき）', () =>
+    equal(mergeReservations([res('a'), res('b')], [res('a')]).map((r) => r.id), ['a']));
+  test('予約：端末で足したばかりの予約は残す', () =>
+    equal(mergeReservations([res('new', { dirty: true })], [res('a')]).map((r) => r.id), ['a', 'new']));
+  test('予約：おかしな値はそろえる', () => {
+    const [r] = normalizeReservations([{ id: ' x ', date: '1/24', name: 5, items: [{ id: 'korva', qty: 0 }, { id: 'korva', qty: 3 }, null], status: '？' }]);
+    equal([r.id, r.date, r.name, r.items, r.status, r.dirty], ['x', '', '5', [{ id: 'korva', qty: 3 }], 'open', false]);
+  });
+  test('予約：IDのない行は取らない', () => equal(normalizeReservations([{ name: 'a' }, null]).length, 0));
+  test('予約：受け取り日の早い順、日付なしは最後', () =>
+    equal(sortReservations([res('c', { date: '' }), res('b', { date: '2027-02-01' }), res('a', { date: '2027-01-24' })]).map((r) => r.id), ['a', 'b', 'c']));
+  test('予約：合計は値段のわかる商品だけ足す', () =>
+    equal(reservationTotal(res('a', { items: [{ id: 'korva', qty: 2 }, { id: 'kuukauden', qty: 1 }, { id: 'ない', qty: 1 }] }), MENU), 900));
+  test('予約：今日のレジで売れない商品を見つける', () =>
+    equal(unsellableItems(res('a', { items: [{ id: 'korva', qty: 2 }, { id: 'kuukauden', qty: 1 }, { id: 'ない', qty: 1 }] }), MENU).map((i) => i.id), ['kuukauden', 'ない']));
+}
+
 // ---------- 結果を出す ----------
 const failed = results.filter((r) => !r.ok).length;
 document.getElementById('summary').textContent =

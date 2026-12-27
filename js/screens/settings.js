@@ -99,6 +99,7 @@ export function createSettings(opts) {
         h('p', { class: 'settings-note' }, t('offline_' + s.offline)),
         h('p', { class: 'settings-note' }, t('screen_' + s.screenLock)),
         h('div', { class: 'settings-buttons is-column' }, [
+          h('button', { type: 'button', class: 'primary', onclick: opts.onReservations }, t('openRes').replace('{n}', s.resCount)),
           h('button', { type: 'button', onclick: opts.onOpening }, t('redoOpening')),
           s.closed && h('button', { type: 'button', onclick: act(opts.onReopen) }, t('reopenDay')),
           h('button', { type: 'button', class: 'quiet', disabled: s.practiceCount === 0, onclick: act(opts.onClearPractice) },

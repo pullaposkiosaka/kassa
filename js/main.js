@@ -2,10 +2,13 @@
 
 import { h } from './dom.js';
 import { LANGS, getLang, setLang, t } from './i18n.js';
-import { getMenu, pickMenu } from './menu.js';
+import { getMenu, pickMenu, normalizeProducts } from './menu.js';
 import { formatYen } from './money.js';
 import { buildSale, saleDateOf, latestActive, cartOf, itemCount, restored, withMethod } from './sales.js';
 import { createHistory } from './screens/history.js';
+import { createReservations } from './screens/reservations.js';
+import { loadReservations, saveReservation, applyRemoteReservations, unsellableItems } from './reservations.js';
+import { productName } from './i18n.js';
 import {
   addSale, voidSale, updateSale, listSales, allSales, deleteSalesWhere,
   askToKeepData, kvGet, kvSet, kvDeleteWhere,
@@ -48,6 +51,9 @@ let opening = null;   // 開店の準備の画面を出しているあいだだ�
 let closing = null;   // 閉店の画面を出しているあいだだけ入る
 let settingsScreen = null;   // 設定の画面を出しているあいだだけ入る
 let history = null;   // 履歴の画面を出しているあいだだけ入る
+let resScreen = null; // 予約の画面を出しているあいだだけ入る
+let reservations = []; // 予約（端末の中にあるもの）
+let activeRes = null; // いまレジで会計している予約のID（予約から注文に入れたあいだだけ）
 
 const clockOf = (iso) => new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' })
   .format(new Date(iso));
@@ -118,6 +124,7 @@ function leaveScreens() {
   closing = null;
   settingsScreen = null;
   history = null;
+  resScreen = null;
 }
 
 function showRegister() {
@@ -149,6 +156,7 @@ async function fetchMenu(conn = settings) {
   const data = await callApi(conn, 'menu');
   remote = { products: data.products ?? [], saleDays: data.saleDays ?? [], fetchedAt: new Date().toISOString() };
   await kvSet('remoteMenu', remote);
+  await takeReservations(data);
   applyMenu();
   return remote;
 }
@@ -191,6 +199,7 @@ async function showSettings() {
       screenLock: screenLockState(),
       practiceCount: count.practiceCount,
       totalCount: count.totalCount,
+      resCount: reservations.filter((r) => r.status === 'open').length,
     }),
     onSave: async ({ url, key }) => {
       if (!url || !key) return t('errNotSet');
@@ -222,6 +231,7 @@ async function showSettings() {
     onTrySound: () => chime({ force: true }),
     onTryVoice: async () => { await prepareVoice(); sayThanks({ force: true }); },
     onOpening: showOpening,
+    onReservations: showReservations,
     onReopen: async () => {
       await saveDay({ closedAt: null, askedAfterClose: false });
       showBand(t('reopened'));
@@ -383,7 +393,7 @@ async function showHistory(date = saleDateOf()) {
     onDate: (next) => load(next),
     onVoid: async (sale) => {
       const yes = await confirmDialog({ title: t('askVoid'), detail: line(sale), okLabel: t('undo'), cancelLabel: t('keep') });
-      if (yes) apply(() => voidSale(sale.id), `${t('undone')}　${describe(sale)}`);
+      if (yes) apply(async () => { const v = await voidSale(sale.id); if (v) await reopenReservationOf(sale); return v; }, `${t('undone')}　${describe(sale)}`);
     },
     onRestore: async (sale) => {
       const yes = await confirmDialog({ title: t('askRestore'), detail: line(sale), okLabel: t('restore'), cancelLabel: t('keep') });
@@ -401,6 +411,121 @@ async function showHistory(date = saleDateOf()) {
     onBack: showRegister,
   });
   screen.replaceChildren(history.el);
+}
+
+// ---------- 予約 ----------
+// シートの「予約」を端末にも持ち、設定の画面から開く。「会計へ」で中身をレジの注文に入れる。
+
+// シートの返事に予約が入っていれば、端末の中の予約と合わせる（古い受け口の返事には入っていない）
+async function takeReservations(data) {
+  if (!Array.isArray(data?.reservations)) return false;
+  try {
+    reservations = await applyRemoteReservations(data.reservations);
+    return true;
+  } catch (e) {
+    console.error(e);
+    return false;
+  }
+}
+
+const resNote = (res) => `${t('reservations')}：${res.name || '―'}`;
+
+// 名前と値段を引くための商品：今日のメニュー ＋ シートの商品（同じIDは今日のメニューを使う）
+function knownProducts() {
+  const seen = new Set();
+  return [...menu, ...normalizeProducts(remote?.products ?? [])].filter((p) => !seen.has(p.id) && seen.add(p.id));
+}
+
+async function showReservations() {
+  let note = '';
+  let busy = false;
+
+  const refetch = async () => {
+    if (!settings.url || !settings.key) { note = t('resLocalOnly'); resScreen?.refresh(); return; }
+    busy = true; note = t('working'); resScreen?.refresh();
+    try {
+      const data = await callApi(settings, 'menu');
+      note = (await takeReservations(data))
+        ? t('resFetched').replace('{time}', clockOf(new Date().toISOString()))
+        : t('resOldSheet');
+    } catch {
+      note = t('resOffline');
+    }
+    busy = false;
+    resScreen?.refresh();
+  };
+
+  reservations = await loadReservations().catch(() => reservations);
+  leaveScreens();
+  resScreen = createReservations({
+    getState: () => ({ list: reservations, products: knownProducts(), today: saleDateOf(), note, busy }),
+    onPay: payReservation,
+    onSave: async (res) => {
+      try {
+        await saveReservation(res);
+        reservations = await loadReservations();
+        showBand(t('saved'));
+      } catch (e) {
+        console.error(e);
+        showBand(t('saveFailed'), { ms: 15000, alert: true });
+      }
+      resScreen?.refresh();
+      refreshStatus();
+      sync.kick();
+    },
+    onRefetch: refetch,
+    onBack: showRegister,
+  });
+  screen.replaceChildren(resScreen.el);
+  refetch();
+}
+
+// 予約の中身をレジの注文に入れる。レジで数を直してから、いつものとおり会計する。
+async function payReservation(res) {
+  const missing = unsellableItems(res, menu);
+  if (missing.length) {
+    const all = knownProducts();
+    const names = missing.map((item) => {
+      const p = all.find((x) => x.id === item.id);
+      return `${p ? productName(p) : item.id} ×${item.qty}`;
+    }).join('、');
+    if (missing.length === res.items.length) {
+      showBand(`${t('resNotToday')}　${names}`, { ms: 8000, alert: true });
+      return;
+    }
+    const yes = await confirmDialog({ title: t('resNotToday'), detail: names, okLabel: t('payRest'), cancelLabel: t('keep') });
+    if (!yes) return;
+  }
+  register.setCart(res.items.map((item) => ({ id: item.id, qty: item.qty })));
+  activeRes = res.id;
+  register.setNote(resNote(res));
+  showRegister();
+}
+
+// 予約の会計が済んだ：予約を「受け取り済み」にして、会計IDを残す（練習の会計では変えない）
+async function settleReservation(sale) {
+  if (!activeRes || settings.practice) return;
+  try {
+    const res = (await loadReservations()).find((r) => r.id === activeRes);
+    if (res) await saveReservation({ ...res, status: 'done', saleId: sale.id });
+    reservations = await loadReservations();
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// 取り消した会計が予約の会計だったら、その予約を「受け取り前」に戻す。戻した予約を返す。
+async function reopenReservationOf(sale) {
+  try {
+    const res = (await loadReservations()).find((r) => r.saleId === sale.id && r.status === 'done');
+    if (!res) return null;
+    const next = await saveReservation({ ...res, status: 'open', saleId: null });
+    reservations = await loadReservations();
+    return next;
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
 }
 
 // ---------- 記録と取り消し ----------
@@ -435,7 +560,11 @@ async function undo(sale, { restoreCart }) {
   try {
     const voided = await voidSale(sale.id);
     if (!voided) return;   // すでに取り消し済み
-    if (restoreCart && register.isEmpty()) register.setCart(cartOf(sale));
+    const res = await reopenReservationOf(sale);   // 予約の会計だったら、予約を「受け取り前」に戻す
+    if (restoreCart && register.isEmpty()) {
+      register.setCart(cartOf(sale));
+      if (res) { activeRes = res.id; register.setNote(resNote(res)); }
+    }
     showRegister();
     showBand(`${t('undone')}　${describe(sale)}`);
   } catch (e) {
@@ -450,6 +579,7 @@ async function undo(sale, { restoreCart }) {
 async function finishSale(method, cart, received = null) {
   const sale = await record(method, cart, received);
   if (!sale) return;
+  await settleReservation(sale);   // 予約の会計なら、予約を「受け取り済み」にする
   chime();                       // 会計の音
   sayThanks({ delayMs: 700 });   // 「Kiitos paljon! Tervetuloa uudelleen!」
   showThanks({
@@ -519,6 +649,7 @@ const register = createRegister({
   onUndoLast: undoLast,
   // 残りの数：焼いた数 −（今日の会計 ＋ いまの注文）
   stockFor: (cart) => availability(menu, day?.baked ?? {}, todaySales, cart),
+  onNoteClear: () => { activeRes = null; },   // 注文をクリアしたら、予約の会計もやめる
   onTap: () => {},   // 押したときの音は、下でボタン全体にまとめて付けている
 });
 
@@ -552,6 +683,7 @@ async function start() {
     remote = (await kvGet('remoteMenu')) ?? null;
     applyMenu();   // 前に取ったメニューがあれば、電波がなくてもそれで開く
     day = (await kvGet(dayKey(saleDateOf()))) ?? null;
+    reservations = await loadReservations();
   } catch (e) {
     console.error(e);
   }
@@ -568,6 +700,7 @@ async function start() {
     callApi(settings, 'menu').then(async (data) => {
       remote = { products: data.products ?? [], saleDays: data.saleDays ?? [], fetchedAt: new Date().toISOString() };
       await kvSet('remoteMenu', remote);
+      await takeReservations(data);
       if (!register.isEmpty() || document.body.classList.contains('pay-mode')) return;
       applyMenu();
       opening?.refresh();
