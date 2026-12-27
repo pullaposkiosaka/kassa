@@ -8,6 +8,10 @@
 //
 // ファイルを足したときは、下の FILES にも足す（足し忘れても、一度つながった状態で開けばしまわれる）。
 
+// 版の番号。アプリのファイルを直して上げ直すたびに、ここを1つ増やす。
+// 増やすと、端末がしまってあるファイルをすべて取り直す（古いファイルが残らない）。
+const VERSION = 3;
+
 const CACHE = 'kassa-files';
 const WAIT_MS = 3000;
 
@@ -92,9 +96,12 @@ async function networkFirst(req) {
   const timer = setTimeout(() => ctrl.abort(), WAIT_MS);
   try {
     const res = await fetch(req, { cache: 'no-cache', signal: ctrl.signal });
+    // 返事が届きはじめたら、もう待ち時間では打ち切らない（中身が大きくても、新しいほうを最後まで使う）
+    clearTimeout(timer);
     // うまく取れたファイルは、しまってある分を新しくする（写真もここでしまわれる）
     // （一部分だけの返事＝206 はしまえないので、まるごと届いたものだけ）
-    if (res.status === 200) await cache.put(req, res.clone());
+    // しまい終わるのは待たない。しまうのに失敗しても、新しい返事はそのまま使う。
+    if (res.status === 200) cache.put(req, res.clone()).catch(() => {});
     return res;
   } catch {
     const cached = await cache.match(req, { ignoreSearch: true });
