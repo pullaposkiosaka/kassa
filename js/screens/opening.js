@@ -68,7 +68,7 @@ export function createOpening({ menu, initial, onOpen, onSkip }) {
         h('div', { class: 'float-box' }, [
           h('h2', { class: 'float-title' }, t('float')),
           h('div', { class: 'float-amount' + (float === 0 ? ' is-zero' : '') }, formatYen(float)),
-          h('div', { class: 'float-steps' }, [1000, 100, 50, 10].flatMap((s) => [
+          h('div', { class: 'float-steps' }, [10000, 5000, 1000, 100, 50, 10].flatMap((s) => [
             h('button', { type: 'button', class: 'step-btn', disabled: float - s < 0, onclick: () => { float -= s; render(); } },
               '−' + formatYen(s)),
             h('button', { type: 'button', class: 'step-btn', onclick: () => { float += s; render(); } },

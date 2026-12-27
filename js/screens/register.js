@@ -24,8 +24,9 @@ function photoUrl(id) {
  * @param {(cart: Array) => Record<string, number|null>} [opts.stockFor]
  *        いまの注文を入れたうえで、商品ごとに「あと何個足せるか」。数えない商品は null。
  */
-export function createRegister({ menu, onPay, onUndoLast, stockFor = () => ({}), onTap }) {
+export function createRegister({ menu, onPay, onUndoLast, stockFor = () => ({}), onTap, onNoteClear }) {
   let cart = [];
+  let note = null;   // 予約の会計のあいだ出す札（例：「予約：◯◯さん」）
   let canUndo = false;   // 取り消せる会計が今日あるか
 
   const tilesEl = h('div', { class: 'tiles' });
@@ -101,6 +102,8 @@ export function createRegister({ menu, onPay, onUndoLast, stockFor = () => ({}),
         h('button', { type: 'button', class: 'quiet', disabled: empty, onclick: clear }, t('clear')),
         h('button', { type: 'button', class: 'quiet', disabled: !canUndo, onclick: () => onUndoLast?.() }, t('undoLast')),
       ]),
+      // 予約から入れた注文のあいだ、だれの予約かを出す
+      note && h('div', { class: 'order-note' }, note),
       h('ul', { class: 'order-lines' }, lines),
       // 試食・おまけ：現金・PayPayの代わりに押す小さなボタン。¥0で数だけを記録する
       h('div', { class: 'order-extra' }, [
@@ -147,6 +150,7 @@ export function createRegister({ menu, onPay, onUndoLast, stockFor = () => ({}),
   }
   function clear() {
     cart = [];
+    if (note) { note = null; onNoteClear?.(); }   // 予約の会計をやめた
     render();
   }
 
@@ -158,6 +162,8 @@ export function createRegister({ menu, onPay, onUndoLast, stockFor = () => ({}),
     refresh: () => render(),
     clear,
     isEmpty: () => cart.length === 0,
+    /** 予約の札を出す／消す（null で消す。消すだけで、知らせは呼ばない） */
+    setNote(text) { note = text; render(); },
     /** 取り消した会計の中身を、注文に戻す */
     setCart(next) { cart = next.filter((line) => menu.some((p) => p.id === line.id && hasPrice(p))); render(); },
     /** メニューを入れ替える（シートから取り直したとき）。なくなった商品は注文から外す */

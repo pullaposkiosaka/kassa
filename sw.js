@@ -40,6 +40,7 @@ const FILES = [
   'js/menu.js',
   'js/money.js',
   'js/offline.js',
+  'js/reservations.js',
   'js/sales.js',
   'js/sound.js',
   'js/stock.js',
@@ -51,6 +52,7 @@ const FILES = [
   'js/screens/history.js',
   'js/screens/opening.js',
   'js/screens/register.js',
+  'js/screens/reservations.js',
   'js/screens/settings.js',
   'js/screens/thanks.js',
 ];
@@ -91,7 +93,8 @@ async function networkFirst(req) {
   try {
     const res = await fetch(req, { cache: 'no-cache', signal: ctrl.signal });
     // うまく取れたファイルは、しまってある分を新しくする（写真もここでしまわれる）
-    if (res.ok) await cache.put(req, res.clone());
+    // （一部分だけの返事＝206 はしまえないので、まるごと届いたものだけ）
+    if (res.status === 200) await cache.put(req, res.clone());
     return res;
   } catch {
     const cached = await cache.match(req, { ignoreSearch: true });

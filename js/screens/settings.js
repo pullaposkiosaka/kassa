@@ -85,7 +85,16 @@ export function createSettings(opts) {
           h('span', {}, [t('practice'), h('small', {}, t('practiceNote'))]),
           toggle('practice', s.practice),
         ]),
-        h('div', { class: 'setting-row' }, [h('span', {}, t('sound')), toggle('sound', s.sound)]),
+        h('div', { class: 'setting-row' }, [
+          h('span', {}, [t('sound'), h('small', {}, t('soundNote'))]),
+          h('button', { type: 'button', class: 'switch', onclick: opts.onTrySound }, t('tryIt')),
+          toggle('sound', s.sound),
+        ]),
+        h('div', { class: 'setting-row' }, [
+          h('span', {}, [t('voice'), h('small', {}, t('voice_' + s.voiceSource))]),
+          h('button', { type: 'button', class: 'switch', disabled: s.voiceSource === 'none', onclick: act(opts.onTryVoice) }, t('tryIt')),
+          toggle('voice', s.voice),
+        ]),
         // 端末の状態（試しの会計の日に、ここで確かめる）
         h('p', { class: 'settings-note' }, t('offline_' + s.offline)),
         h('p', { class: 'settings-note' }, t('screen_' + s.screenLock)),

@@ -20,7 +20,11 @@ const SHEETS = {
   days:     { name: '販売日',     headers: ['日付', 'メニュー', '利用料', '朝の釣り銭', '開店', '閉店'] },
   baked:    { name: '焼いた数',   headers: ['日付', '商品ID', '数'] },
   promos:   { name: '告知',       headers: ['日付', 'どこで', '内容', 'リンク'] },
+  reservations: { name: '予約',   headers: ['予約ID', '受け取り日', '名前', '内容', 'メモ', '状態', '会計ID', '更新'] },
 };
+
+// 予約の「状態」の列に書く言葉（空のときは「予約」として扱う）
+const RES_LABEL = { open: '予約', done: '受け取り済み', cancelled: '取り消し' };
 
 const METHOD_LABEL = { cash: '現金', paypay: 'PayPay', sample: '試食・おまけ' };
 const HEADER_COLOR = '#D3C2E5';
@@ -40,16 +44,7 @@ function setup() {
   const ss = SpreadsheetApp.getActive();
   ss.setSpreadsheetTimeZone(TZ);
 
-  Object.keys(SHEETS).forEach(function (key) {
-    const def = SHEETS[key];
-    const sheet = ss.getSheetByName(def.name) || ss.insertSheet(def.name);
-    if (sheet.getLastRow() === 0) {
-      const head = sheet.getRange(1, 1, 1, def.headers.length);
-      head.setValues([def.headers]).setFontWeight('bold');
-      if (key !== 'promos') head.setBackground(HEADER_COLOR).setNote(HEADER_NOTE);   // 告知はまだアプリが読まない
-      sheet.setFrozenRows(1);
-    }
-  });
+  Object.keys(SHEETS).forEach(ensureSheet);
 
   // 商品：最初の1回だけ入れる（2027年1月24日の商品と値段。値段が空の商品はレジで「¥ ―」になり、押せない）
   const products = ss.getSheetByName(SHEETS.products.name);
@@ -76,6 +71,25 @@ function setup() {
   }
 
   SpreadsheetApp.getUi().alert('シートを用意しました。次に「② 合言葉を決める」を実行してください。');
+}
+
+/** シートがなければ作り、1行目に列の名前を入れる。すでにあるシートは触らない。 */
+function ensureSheet(key) {
+  const ss = SpreadsheetApp.getActive();
+  const def = SHEETS[key];
+  const sheet = ss.getSheetByName(def.name) || ss.insertSheet(def.name);
+  if (sheet.getLastRow() === 0) {
+    const head = sheet.getRange(1, 1, 1, def.headers.length);
+    head.setValues([def.headers]).setFontWeight('bold');
+    if (key !== 'promos') head.setBackground(HEADER_COLOR).setNote(HEADER_NOTE);   // 告知はまだアプリが読まない
+    sheet.setFrozenRows(1);
+    if (key === 'reservations') {
+      sheet.getRange('A1').setNote(HEADER_NOTE + '\n手で予約を足すときは、ここは空のままにする（アプリが読むときに番号が入る）。');
+      sheet.getRange('D1').setNote(HEADER_NOTE + '\n書き方：商品ID:数 をカンマで区切る（例 korva:6, millionaire:2）。');
+      sheet.getRange('F1').setNote(HEADER_NOTE + '\n予約 / 受け取り済み / 取り消し のどれか。空は「予約」。');
+    }
+  }
+  return sheet;
 }
 
 /** 合言葉を決める（スクリプトのプロパティに保存。シートには残らない） */
@@ -145,7 +159,7 @@ function readMenu() {
       };
     });
 
-  return { ok: true, products: products, saleDays: saleDays };
+  return { ok: true, products: products, saleDays: saleDays, reservations: readReservations() };
 }
 
 // 「spice_cake:1, piparkakku:1」→ [{ id, qty }]
@@ -166,7 +180,8 @@ function writeSync(req) {
   try {
     const saleIds = writeSales(req.sales || []);
     const dayDates = (req.days || []).map(writeDay);
-    return { ok: true, saleIds: saleIds, dayDates: dayDates };
+    const reservationIds = writeReservations(req.reservations || []);
+    return { ok: true, saleIds: saleIds, dayDates: dayDates, reservationIds: reservationIds };
   } finally {
     lock.releaseLock();
   }
@@ -262,6 +277,85 @@ function writeDay(day) {
   if (add.length) b.sheet.getRange(b.sheet.getLastRow() + 1, 1, add.length, b.headers.length).setValues(add);
 
   return day.date;
+}
+
+// ---------- 予約 ----------
+
+/** 予約を読む。手で足した行（予約IDが空）には、ここで番号を入れる。 */
+function readReservations() {
+  ensureSheet('reservations');
+  const t = readTable('reservations');
+  const idCol = t.headers.indexOf('予約ID') + 1;
+  const blank = [];
+  t.rows.forEach(function (r, i) {
+    const hasBody = r['受け取り日'] !== '' || String(r['名前']).trim() !== '' || String(r['内容']).trim() !== '';
+    if (String(r['予約ID']).trim() === '' && hasBody) blank.push(i);
+  });
+  if (blank.length) {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      blank.forEach(function (i) {
+        const id = Utilities.getUuid();
+        t.sheet.getRange(i + 2, idCol).setValue(id);
+        t.rows[i]['予約ID'] = id;
+      });
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  return t.rows
+    .filter(function (r) { return String(r['予約ID']).trim() !== ''; })
+    .map(function (r) {
+      const state = String(r['状態']).trim();
+      return {
+        id: String(r['予約ID']).trim(),
+        date: r['受け取り日'] === '' ? '' : dateText(r['受け取り日']),
+        name: String(r['名前']).trim(),
+        items: parseSet(r['内容']),
+        memo: String(r['メモ']).trim(),
+        status: state === RES_LABEL.done ? 'done' : state === RES_LABEL.cancelled ? 'cancelled' : 'open',
+        saleId: String(r['会計ID']).trim() || null,
+      };
+    });
+}
+
+/** 予約を書く。同じ予約IDがあればその行を書き換え、なければ足す。書けた予約IDを返す。 */
+function writeReservations(list) {
+  if (!list.length) return [];
+  ensureSheet('reservations');
+  const t = readTable('reservations');
+  const rowOf = {};
+  t.rows.forEach(function (r, i) { rowOf[String(r['予約ID']).trim()] = i + 2; });
+
+  const add = [];
+  list.forEach(function (r) {
+    const values = {
+      '予約ID': r.id,
+      '受け取り日': r.date || '',
+      '名前': plainText(r.name),
+      '内容': (r.items || []).map(function (item) { return item.id + ':' + item.qty; }).join(', '),
+      'メモ': plainText(r.memo),
+      '状態': RES_LABEL[r.status] || RES_LABEL.open,
+      '会計ID': r.saleId || '',
+      '更新': r.updatedAt ? timeText(r.updatedAt) : '',
+    };
+    if (rowOf[r.id]) {
+      t.headers.forEach(function (hd, c) {
+        if (hd in values) t.sheet.getRange(rowOf[r.id], c + 1).setValue(values[hd]);
+      });
+    } else {
+      add.push(t.headers.map(function (hd) { return hd in values ? values[hd] : ''; }));
+    }
+  });
+  if (add.length) t.sheet.getRange(t.sheet.getLastRow() + 1, 1, add.length, t.headers.length).setValues(add);
+  return list.map(function (r) { return r.id; });
+}
+
+/** 人が打った文字を、そのまま文字として入れる（「=」などで始まっても式にしない） */
+function plainText(v) {
+  const s = String(v === null || v === undefined ? '' : v).trim();
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
 
 // ---------- 小さな道具 ----------

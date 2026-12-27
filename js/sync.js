@@ -6,6 +6,7 @@
 
 import { allSales, kvEntriesWhere, markSent } from './db.js';
 import { callApi } from './api.js';
+import { isReservationKey } from './reservations.js';
 
 const CHUNK = 40;            // 1回に送る会計の数
 const RETRY_MS = 60 * 1000;  // 未送信があるあいだ、この間隔で送り直す
@@ -15,17 +16,18 @@ const isRealDay = (key) => key.startsWith('day:');
 
 /** まだ送っていないもの：{ sales: [...], days: [{ key, value }] } */
 export async function pending() {
-  const [sales, days] = await Promise.all([allSales(), kvEntriesWhere(isRealDay)]);
+  const [sales, days, reservations] = await Promise.all([allSales(), kvEntriesWhere(isRealDay), kvEntriesWhere(isReservationKey)]);
   return {
     sales: sales.filter((s) => s.dirty && !s.practice).sort((a, b) => (a.at < b.at ? -1 : 1)),
     days: days.filter((d) => d.value?.dirty),
+    reservations: reservations.filter((r) => r.value?.dirty),
   };
 }
 
-/** まだ送っていない件数（会計＋その日の覚え書き） */
+/** まだ送っていない件数（会計＋その日の覚え書き＋予約） */
 export async function countPending() {
   const p = await pending();
-  return p.sales.length + p.days.length;
+  return p.sales.length + p.days.length + p.reservations.length;
 }
 
 // シートに送る形（端末の中だけで使う印は外す）
@@ -33,6 +35,10 @@ const saleBody = (s) => ({
   id: s.id, at: s.at, saleDate: s.saleDate, method: s.method, total: s.total,
   received: s.received, change: s.change, voided: !!s.voided, voidedAt: s.voidedAt ?? null,
   items: s.items,
+});
+const reservationBody = (r) => ({
+  id: r.id, date: r.date, name: r.name, items: r.items, memo: r.memo, status: r.status,
+  saleId: r.saleId ?? null, updatedAt: r.updatedAt ?? null,
 });
 const dayBody = (d) => ({
   date: d.date, float: d.float ?? null, openedAt: d.openedAt ?? null, closedAt: d.closedAt ?? null,
@@ -55,7 +61,7 @@ export function createSync({ getSettings, onChange = () => {}, fetchFn }) {
 
     let sent = 0;
     try {
-      const { sales, days } = await pending();
+      const { sales, days, reservations } = await pending();
 
       // その日の覚え書き（焼いた数・釣り銭・開店と閉店の時刻）
       if (days.length) {
@@ -73,6 +79,15 @@ export function createSync({ getSettings, onChange = () => {}, fetchFn }) {
         const done = new Set(res.saleIds ?? []);
         for (const s of part) {
           if (done.has(s.id) && await markSent('sales', s.id, s)) sent++;
+        }
+      }
+
+      // 予約（端末で直した分）
+      if (reservations.length) {
+        const res = await callApi(settings, 'sync', { reservations: reservations.map((r) => reservationBody(r.value)) }, { timeoutMs: 30000, fetchFn });
+        const done = new Set(res.reservationIds ?? []);
+        for (const r of reservations) {
+          if (done.has(r.value.id) && await markSent('kv', r.key, r.value)) sent++;
         }
       }
       return { ok: true, sent };

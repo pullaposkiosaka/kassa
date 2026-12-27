@@ -13,7 +13,7 @@ import {
 import { availability } from './stock.js';
 import { daySummary } from './summary.js';
 import { callApi, validUrl } from './api.js';
-import { setSound, beep } from './sound.js';
+import { setSound, setVoice, tap, chime, sayThanks, voiceSource, prepareVoice } from './sound.js';
 import { createSync, countPending } from './sync.js';
 import { registerOffline, offlineState, keepScreenOn, screenLockState } from './offline.js';
 import { createOpening } from './screens/opening.js';
@@ -163,6 +163,7 @@ const apiErrorText = (e) => t(API_ERROR_TEXT[e?.code] ?? 'errServer');
 async function saveSettings(changes) {
   settings = { ...settings, ...changes };
   setSound(settings.sound);
+  setVoice(settings.voice);
   await kvSet('settings', settings);
 }
 
@@ -182,6 +183,8 @@ async function showSettings() {
       key: settings.key,
       practice: settings.practice,
       sound: settings.sound,
+      voice: !!settings.voice,
+      voiceSource: voiceSource(),
       menuTime: remote?.fetchedAt ? clockOf(remote.fetchedAt) : null,
       closed: !!day?.closedAt,
       offline,
@@ -216,6 +219,8 @@ async function showSettings() {
         await recount();
       }
     },
+    onTrySound: () => chime({ force: true }),
+    onTryVoice: async () => { await prepareVoice(); sayThanks({ force: true }); },
     onOpening: showOpening,
     onReopen: async () => {
       await saveDay({ closedAt: null, askedAfterClose: false });
@@ -445,6 +450,8 @@ async function undo(sale, { restoreCart }) {
 async function finishSale(method, cart, received = null) {
   const sale = await record(method, cart, received);
   if (!sale) return;
+  chime();                       // 会計の音
+  sayThanks({ delayMs: 700 });   // 「Kiitos paljon! Tervetuloa uudelleen!」
   showThanks({
     // 現金でおつりがあるときは、おつりも一緒に見せる（「次へ」を押すまで消えない）
     cash: method === 'cash' ? { change: sale.change, received: sale.received, total: sale.total } : undefined,
@@ -512,8 +519,13 @@ const register = createRegister({
   onUndoLast: undoLast,
   // 残りの数：焼いた数 −（今日の会計 ＋ いまの注文）
   stockFor: (cart) => availability(menu, day?.baked ?? {}, todaySales, cart),
-  onTap: beep,
+  onTap: () => {},   // 押したときの音は、下でボタン全体にまとめて付けている
 });
+
+// 入力の音：押せるボタンを押したとき（設定でオンのときだけ鳴る）
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.closest?.('button:not(:disabled)')) tap();
+}, true);
 
 // ロゴの長押しで、設定の画面へ（支払いの途中は開かない）
 function onLongPress(el, fn, ms = 700) {
@@ -536,6 +548,7 @@ async function start() {
   try {
     settings = { ...settings, ...((await kvGet('settings')) ?? {}) };
     setSound(settings.sound);
+    setVoice(settings.voice);
     remote = (await kvGet('remoteMenu')) ?? null;
     applyMenu();   // 前に取ったメニューがあれば、電波がなくてもそれで開く
     day = (await kvGet(dayKey(saleDateOf()))) ?? null;
